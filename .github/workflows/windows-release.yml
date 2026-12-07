@@ -3,8 +3,6 @@ name: Windows build and release
 on:
   workflow_dispatch:
   push:
-    branches:
-      - security/3.1.6-hardening # Temporary release-candidate build validation.
     tags:
       - 'v*'
       - '!v3.1.4-refresh' # Manually verified Windows refresh.
