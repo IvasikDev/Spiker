@@ -648,9 +648,21 @@ class AIProcessingPage(QWidget):
             QMessageBox.warning(self, "Нет API-ключа", "Введите ключ API. Для Ollama ключ не нужен.")
             return
         from urllib.parse import urlsplit
-        external = config['provider'] != 'builtin' and urlsplit(config['base_url']).hostname not in {'localhost', '127.0.0.1', '::1'}
+        parsed_server = urlsplit(config['base_url'])
+        external = config['provider'] != 'builtin' and parsed_server.hostname not in {'localhost', '127.0.0.1', '::1'}
         if external:
-            answer = QMessageBox.question(self, "Отправить текст во внешний сервис?", f"Адрес сервера: {urlsplit(config['base_url']).hostname}\nРасшифровка или её фрагменты будут отправлены этому серверу. Продолжить?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if parsed_server.scheme.lower() == 'http':
+                notice = ("Подключение использует незашифрованный HTTP. Текст расшифровки будет передан "
+                          "серверу и может быть прочитан другими участниками сети. Используйте только "
+                          "доверенную локальную сеть; для защиты трафика настройте HTTPS.\n\n")
+                title = "Незащищённое подключение к ИИ"
+            else:
+                notice = "Текст расшифровки или её фрагменты будут отправлены этому серверу.\n\n"
+                title = "Отправить текст в ИИ-сервис?"
+            answer = QMessageBox.question(self, title,
+                f"Адрес сервера: {parsed_server.hostname}\n\n{notice}Продолжить?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
             if answer != QMessageBox.StandardButton.Yes:
                 return
         self.save_ai_settings()

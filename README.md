@@ -1,14 +1,14 @@
-# СПИКЕР 3.1.5 — диктовка, расшифровка и озвучка
+# СПИКЕР 3.1.6 — диктовка, расшифровка и озвучка
 
 ![СПИКЕР](assets/readme-banner.jpg)
 
-[Скачать для Windows](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.4-refresh) · [Скриншоты](#скриншоты) · [English](README_EN.md)
+[Скачать для Windows](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) · [Скриншоты](#скриншоты) · [English](README_EN.md)
 
 СПИКЕР распознаёт речь с микрофона и из аудио или видео, помогает редактировать расшифровки и озвучивать тексты. В локальном режиме для обработки не нужен внешний сервис.
 
 ## Установка
 
-1. Для Windows 10/11 x64 скачайте [установщик СПИКЕР 3.1.5](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.5) и [совместимый архив моделей распознавания](https://github.com/MarcoPolo54321/Spiker/releases/download/v3.1.4-refresh/Spiker-Models-3.1.4-Windows.zip).
+1. Для Windows 10/11 x64 скачайте [установщик СПИКЕР 3.1.6](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) и [совместимый архив моделей распознавания](https://github.com/IvasikDev/Spiker/releases/download/v3.1.6/Spiker-Models-3.1.6.zip).
 2. Положите оба файла рядом. Запустите установщик. Он проверит архив и распакует модели; вручную распаковывать ZIP не нужно.
 3. Откройте «СПИКЕР» из меню «Пуск». При необходимости добавьте [модели голосов, участников или локального ИИ](#дополнительные-модели).
 

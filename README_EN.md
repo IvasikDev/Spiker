@@ -1,12 +1,12 @@
-# Spiker 3.1.5
+# Spiker 3.1.6
 
 ![Spiker](assets/readme-banner.jpg)
 
-[Download for Windows](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.5) · [Русская версия](README.md)
+[Download for Windows](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) · [Русская версия](README.md)
 
 Spiker is a Windows desktop app for live dictation, audio and video transcription, editing speaker labels, text-to-speech and AI-assisted editing. When local models are selected, audio and text are processed on the device.
 
-1. Download [Spiker 3.1.5 Setup](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.5) and the [compatible speech recognition ZIP](https://github.com/MarcoPolo54321/Spiker/releases/download/v3.1.4-refresh/Spiker-Models-3.1.4-Windows.zip).
+1. Download [Spiker 3.1.6 Setup](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) and the [compatible speech recognition ZIP](https://github.com/IvasikDev/Spiker/releases/download/v3.1.6/Spiker-Models-3.1.6.zip).
 2. Keep both files together and run Setup. Setup verifies and extracts the model archive.
 3. Start Spiker. See the [model installation guide](README.md#дополнительные-модели) for optional voices, speaker diarization and local AI models.
 
