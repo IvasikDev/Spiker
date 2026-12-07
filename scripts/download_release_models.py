@@ -46,19 +46,14 @@ def download(url, target, expected_sha256=None):
     with target.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     if digest.lower() != expected_sha256.lower():
-        target.unlink(missing_ok=True)
-        sample = b''
-        if tmp.is_file():
-            with tmp.open('rb') as stream:
-                sample = stream.read(96)
-        else:
-            with target.open('rb') as stream:
-                sample = stream.read(96)
+        downloaded_bytes = target.stat().st_size
+        with target.open('rb') as stream:
+            sample = stream.read(96)
         target.unlink(missing_ok=True)
         preview = sample.decode('utf-8', errors='replace').replace('\\r', ' ').replace('\\n', ' ')[:96]
         raise RuntimeError(
             f'SHA-256 mismatch for {target.name}: {digest}; '
-            f'downloaded_bytes={tmp.stat().st_size if tmp.exists() else 0}; response_prefix={preview!r}'
+            f'downloaded_bytes={downloaded_bytes}; response_prefix={preview!r}'
         )
     print('Ready:', target.name, target.stat().st_size, flush=True)
     return {'url': url, 'path': str(target.relative_to(ROOT)), 'sha256': digest, 'bytes': target.stat().st_size}
