@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
 FASTER_SMALL_REVISION = '2ec96c5472da50d38d40c0cfe0602af2e94b4c8a'
 FASTER_SMALL_SHA256 = '3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671'
+WESPEAKER_URL = 'https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/70503b6968275c19ba5bdcba8da82023ee73d9d8/wespeaker_en_voxceleb_resnet34.onnx'
+WESPEAKER_SHA256 = '5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94'
 ASSET_LOCK = json.loads((ROOT / 'models' / 'verified-assets.json').read_text(encoding='utf-8'))['sha256']
 
 def download(url, target, expected_sha256=None):
@@ -44,8 +46,15 @@ def download(url, target, expected_sha256=None):
     with target.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     if digest.lower() != expected_sha256.lower():
+        downloaded_bytes = target.stat().st_size
+        with target.open('rb') as stream:
+            sample = stream.read(96)
         target.unlink(missing_ok=True)
-        raise RuntimeError(f'SHA-256 mismatch for {target.name}: {digest}')
+        preview = sample.decode('utf-8', errors='replace').replace('\\r', ' ').replace('\\n', ' ')[:96]
+        raise RuntimeError(
+            f'SHA-256 mismatch for {target.name}: {digest}; '
+            f'downloaded_bytes={downloaded_bytes}; response_prefix={preview!r}'
+        )
     print('Ready:', target.name, target.stat().st_size, flush=True)
     return {'url': url, 'path': str(target.relative_to(ROOT)), 'sha256': digest, 'bytes': target.stat().st_size}
 
@@ -80,7 +89,7 @@ def main():
     args = parser.parse_args()
     jobs = [
         lambda: archive('speaker-segmentation-models', 'sherpa-onnx-pyannote-segmentation-3-0.tar.bz2', ROOT / 'models/diarization'),
-        lambda: download(BASE + 'speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx', ROOT / 'models/diarization/wespeaker_en_voxceleb_resnet34.onnx'),
+        lambda: download(WESPEAKER_URL, ROOT / 'models/diarization/wespeaker_en_voxceleb_resnet34.onnx', WESPEAKER_SHA256),
         lambda: archive('tts-models', 'vits-piper-ru_RU-irina-medium.tar.bz2', ROOT / 'models/tts'),
         lambda: archive('tts-models', 'vits-piper-ru_RU-ruslan-medium.tar.bz2', ROOT / 'models/tts'),
         lambda: download(BASE + 'speaker-segmentation-models/1-two-speakers-en.wav', ROOT / 'validation_samples/two-speakers.wav'),

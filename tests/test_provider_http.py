@@ -92,6 +92,12 @@ class ProviderHTTPTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             ai_provider._validate_credential_transport("http://192.0.2.5/v1", "secret")
         ai_provider._validate_credential_transport("http://127.0.0.1:1234/v1", "local-secret")
+        ai_provider._validate_credential_transport("http://192.168.1.10:1234/v1", "")
+        ai_provider._validate_credential_transport("http://10.0.0.5:11434/v1", "")
+        with self.assertRaisesRegex(ValueError, "API-ключ"):
+            ai_provider._validate_credential_transport("http://192.168.1.10:1234/v1", "secret")
+        with self.assertRaises(ValueError):
+            ai_provider._validate_credential_transport("http://llm-server.local:1234/v1", "")
 
     def test_cancel_closes_an_active_http_request(self):
         cancelled = threading.Event()

@@ -151,25 +151,10 @@ function Find-InnoCompiler {
     return $null
 }
 
-# Fail fast before downloading models or rebuilding PyInstaller if the compiler is
-# unavailable. On Windows, try the official WinGet package automatically.
+# Fail fast before building; system-wide tools are never installed as a side effect.
 $ISCC = $null
 if ($Installer) {
     $ISCC = Find-InnoCompiler
-    if (-not $ISCC) {
-        $Winget = Get-Command 'winget.exe' -ErrorAction SilentlyContinue
-        if ($Winget) {
-            Write-Host 'Inno Setup 6 is missing. Attempting installation with WinGet...'
-            & $Winget.Source install --id JRSoftware.InnoSetup --exact --source winget --silent --accept-package-agreements --accept-source-agreements
-            $WingetExitCode = $LASTEXITCODE
-            # The package may install successfully even if WinGet returns a restart/status code.
-            Start-Sleep -Seconds 2
-            $ISCC = Find-InnoCompiler
-            if (-not $ISCC) {
-                Write-Warning "WinGet could not make Inno Setup available (exit code $WingetExitCode)."
-            }
-        }
-    }
     if (-not $ISCC) {
         throw @'
 Inno Setup 6 compiler (ISCC.exe) is required to create Spiker-Setup.exe.
@@ -252,6 +237,13 @@ if ($BuildEnvironmentPrepared) {
 $DependencyInstallExitCode = $LASTEXITCODE
 if ($BuildEnvironmentPrepared) { Remove-Item Env:PIP_NO_INDEX -ErrorAction SilentlyContinue }
 if ($DependencyInstallExitCode -ne 0) { throw 'Dependency installation failed.' }
+& $Python -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependency consistency check failed.' }
+New-Item -ItemType Directory -Path $Dist -Force | Out-Null
+$DependencyManifest = Join-Path $Dist "DEPENDENCIES-$Version$ArtifactSuffix.txt"
+@("SPICER $Version dependency manifest", "Python: $RuntimeVersion x64", "pip: $BuildPipVersion", "") | Set-Content -Path $DependencyManifest -Encoding ascii
+& $Python -m pip freeze --all | Add-Content -Path $DependencyManifest -Encoding ascii
+if ($LASTEXITCODE -ne 0) { throw 'Could not write dependency manifest.' }
 
 Write-Host 'Preparing offline release models...'
 $ReleaseModelArgs = @('--release-assets')
@@ -263,7 +255,7 @@ if ($WithFasterWhisper) {
     $HasFasterWhisper = (& $Python -c "import importlib.util; print('yes' if importlib.util.find_spec('faster_whisper') else 'no')").Trim() -eq 'yes'
     if (-not $HasFasterWhisper) {
         Write-Host 'Installing optional faster-whisper/CTranslate2 runtime for this build...'
-        & $Python -m pip install 'faster-whisper>=1.1,<2'
+        & $Python -m pip install 'faster-whisper==1.2.1'
         if ($LASTEXITCODE -ne 0) { throw 'Optional faster-whisper installation failed.' }
     } else {
         Write-Host 'faster-whisper/CTranslate2 runtime is already installed; skipping pip resolution.'
@@ -297,7 +289,7 @@ if ($WithLiveDictation) {
     $HasSherpaOnnx = (& $Python -c "import importlib.util; print('yes' if importlib.util.find_spec('sherpa_onnx') else 'no')").Trim() -eq 'yes'
     if (-not $HasSherpaOnnx) {
         Write-Host 'Installing optional sherpa-onnx runtime...'
-        & $Python -m pip install 'sherpa-onnx>=1.12,<2'
+        & $Python -m pip install 'sherpa-onnx==1.13.8'
         if ($LASTEXITCODE -ne 0) { throw 'Optional sherpa-onnx installation failed.' }
     } else {
         Write-Host 'sherpa-onnx runtime is already installed; skipping pip resolution.'
@@ -544,7 +536,7 @@ if ($Installer) {
 }
 
 $ChecksumLines = @()
-$ReleasePattern = "^Spiker-(Portable|Setup|Models(?:-Medium|-Large-v3|-Local-AI|-Dictation)?)-$([regex]::Escape($Version))(-Basic|-Refresh)?\.(zip|exe)$"
+$ReleasePattern = "^(Spiker-(Portable|Setup|Models(?:-Medium|-Large-v3|-Local-AI|-Dictation)?)-$([regex]::Escape($Version))(-Basic|-Refresh)?\.(zip|exe)|DEPENDENCIES-$([regex]::Escape($Version))(-Basic|-Refresh)?\.txt)$"
 foreach ($File in (Get-ChildItem $Dist -File | Where-Object { $_.Name -match $ReleasePattern })) {
     $Hash = Get-Sha256Hex $File.FullName
     $ChecksumLines += "$Hash  $($File.Name)"

@@ -18,10 +18,10 @@ jobs:
     timeout-minutes: 150
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Set up Python 3.11 x64
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
           architecture: 'x64'
@@ -32,31 +32,31 @@ jobs:
             res/requirements-test.txt
 
       - name: Cache pinned Whisper Small model
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: models/whisper
           key: spiker-whisper-small-1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b
 
       - name: Cache Russian T-one streaming model
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: models/sherpa-onnx
           key: spiker-t-one-russian-streaming-2025-09-08
 
       - name: Cache pinned faster-whisper Small model
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: models/faster-whisper
           key: spiker-faster-whisper-small-3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671
 
       - name: Cache Russian Vosk Small model
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: models/vosk
           key: spiker-vosk-small-ru-0.22
 
       - name: Cache offline Russian voices and diarization models
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
           path: |
             models/tts
@@ -67,7 +67,7 @@ jobs:
 
       - name: Install Inno Setup 6
         shell: pwsh
-        run: choco install innosetup --yes --no-progress
+        run: choco install innosetup --version=6.7.1 --yes --no-progress
 
       - name: Build full offline app and installer
         shell: pwsh
@@ -77,21 +77,66 @@ jobs:
         shell: pwsh
         run: .\build_windows.ps1 -Installer -Profile Basic -WithLiveDictation
 
+      - name: Smoke-test full installer and installed models
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installRoot = Join-Path $env:RUNNER_TEMP 'Spiker-Install-Smoke'
+          $dataRoot = Join-Path $env:RUNNER_TEMP 'Spiker-Install-Smoke-Data'
+          $setup = (Resolve-Path '.\dist\Spiker-Setup-3.1.6.exe').Path
+          $setupProcess = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installRoot") -Wait -PassThru
+          if ($setupProcess.ExitCode -ne 0) { throw "Silent Setup failed with exit code $($setupProcess.ExitCode)" }
+          $exe = Join-Path $installRoot 'Spiker.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw 'Installed Spiker.exe is missing.' }
+          $required = @(
+            'models\whisper\ggml-small.bin',
+            'models\faster-whisper\small\model.bin',
+            'models\faster-whisper\medium\model.bin',
+            'models\vosk\vosk-model-small-ru-0.22\am\final.mdl',
+            'models\sherpa-onnx\sherpa-onnx-streaming-t-one-russian-2025-09-08\model.onnx'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path $installRoot $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Installed model file is missing: $relative" }
+          }
+          $env:SPIKER_DATA_DIR = $dataRoot
+          $smokeOut = Join-Path $env:RUNNER_TEMP 'spiker-smoke.stdout.log'
+          $smokeErr = Join-Path $env:RUNNER_TEMP 'spiker-smoke.stderr.log'
+          $smokeProcess = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', '--require-whisper-model', '--require-faster-whisper', '--require-faster-whisper-model', '--require-vosk-model', '--require-live-dictation') -PassThru -WindowStyle Hidden -RedirectStandardOutput $smokeOut -RedirectStandardError $smokeErr
+          if (-not $smokeProcess.WaitForExit(180000)) {
+            Stop-Process -Id $smokeProcess.Id -Force -ErrorAction SilentlyContinue
+            throw 'Installed application smoke test exceeded 180 seconds.'
+          }
+          Remove-Item Env:SPIKER_DATA_DIR -ErrorAction SilentlyContinue
+          if ($smokeProcess.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $smokeOut) { Get-Content -LiteralPath $smokeOut }
+            if (Test-Path -LiteralPath $smokeErr) { Get-Content -LiteralPath $smokeErr }
+            Get-ChildItem -LiteralPath $dataRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @('errors.log', 'application.log') } | ForEach-Object { Write-Output "--- $($_.FullName) ---"; Get-Content -LiteralPath $_.FullName -Tail 100 }
+            throw "Installed application smoke test failed with exit code $($smokeProcess.ExitCode)"
+          }
+          $uninstaller = Join-Path $installRoot 'unins000.exe'
+          if (-not (Test-Path -LiteralPath $uninstaller)) { throw 'Per-user uninstaller is missing.' }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -WindowStyle Hidden
+          if (-not $uninstallProcess.WaitForExit(120000)) { Stop-Process -Id $uninstallProcess.Id -Force -ErrorAction SilentlyContinue; throw 'Silent uninstall exceeded 120 seconds.' }
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uninstallProcess.ExitCode)" }
+          if (Test-Path -LiteralPath $exe) { throw 'Uninstall left the installed executable behind.' }
+
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Spiker-Windows-${{ github.ref_name }}
+          name: Spiker-Windows-${{ github.run_id }}
           path: |
             dist/Spiker-Portable-*.zip
             dist/Spiker-Setup-*.exe
             dist/Spiker-Models-*.zip
             dist/SHA256SUMS.txt
+            dist/DEPENDENCIES-*.txt
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release assets for version tags
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
           name: СПИКЕР ${{ github.ref_name }}
           generate_release_notes: true
@@ -100,3 +145,4 @@ jobs:
             dist/Spiker-Setup-*.exe
             dist/Spiker-Models-*.zip
             dist/SHA256SUMS.txt
+            dist/DEPENDENCIES-*.txt

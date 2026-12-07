@@ -1,14 +1,15 @@
 """Manage only Spiker's own loopback llama.cpp process, without an external service."""
 import atexit
 import json
+import logging
 import os
 from pathlib import Path
-import secrets
 import socket
 import subprocess
 import threading
 import time
 import urllib.request
+from logging.handlers import RotatingFileHandler
 from app_paths import get_app_root, get_user_data_root
 from model_paths import model_roots
 
@@ -18,9 +19,9 @@ MODELS = {MODEL: 'GigaChat 3.1 · 10 млрд', LIGHT_MODEL: 'Qwen3 · 4 млр�
 _active_model = None
 _process = None
 _port = None
-_key = secrets.token_urlsafe(32)
 _lock = threading.Lock()
 _log = None
+_log_thread = None
 
 def model_label(name):
     return MODELS.get(name, Path(name).stem)
@@ -64,14 +65,31 @@ def installed_models():
     return result
 
 def stop():
-    global _process, _log
+    global _process, _log, _log_thread
     process, _process = _process, None
     if process is not None and process.poll() is None:
         process.terminate()
         try: process.wait(timeout=2)
         except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=2)
+    if process is not None and process.stdout is not None:
+        try: process.stdout.close()
+        except OSError: pass
+    if _log_thread is not None and _log_thread is not threading.current_thread():
+        _log_thread.join(timeout=1)
+    _log_thread = None
     if _log is not None:
         _log.close(); _log = None
+
+
+def _capture_process_log(process, handler):
+    """Drain llama.cpp output into a size-limited rotating log."""
+    try:
+        for raw in iter(process.stdout.readline, b""):
+            line = raw.decode("utf-8", errors="replace").rstrip()
+            if line:
+                handler.emit(logging.LogRecord("spiker.local_ai", logging.INFO, __file__, 0, line, (), None))
+    except (OSError, ValueError):
+        pass
 
 atexit.register(stop)
 
@@ -79,7 +97,7 @@ def ensure_started(cancelled=None, name=MODEL):
     global _process, _port, _log, _active_model
     with _lock:
         if _process is not None and _process.poll() is None and _active_model == name:
-            return f'http://127.0.0.1:{_port}/v1', _key
+            return f'http://127.0.0.1:{_port}/v1', ''
         model = model_path(name)
         stop()
         app_root = get_app_root()
@@ -90,12 +108,16 @@ def ensure_started(cancelled=None, name=MODEL):
         with socket.socket() as port:
             port.bind(('127.0.0.1', 0)); _port = port.getsockname()[1]
         logs = get_user_data_root() / 'logs'; logs.mkdir(parents=True, exist_ok=True)
-        _log = (logs / 'builtin-ai.log').open('ab')
+        _log = RotatingFileHandler(logs / 'builtin-ai.log', maxBytes=10 * 1024 * 1024,
+                                   backupCount=2, encoding='utf-8')
         _process = subprocess.Popen([str(executable), '-m', str(model), '--host', '127.0.0.1',
-            '--port', str(_port), '--api-key', _key, '-c', '4096', '-t', '4', '-ngl', '0',
+            '--port', str(_port), '-c', '4096', '-t', '4', '-ngl', '0',
             '--parallel', '1', '--jinja', '--no-webui'],
-            stdin=subprocess.DEVNULL, stdout=_log, stderr=_log,
-            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            bufsize=0, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        _log_thread = threading.Thread(target=_capture_process_log, args=(_process, _log),
+                                       daemon=True, name='Spiker-LocalAI-Log')
+        _log_thread.start()
         _active_model = name
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         deadline = time.monotonic() + 180
@@ -105,7 +127,7 @@ def ensure_started(cancelled=None, name=MODEL):
                 stop(); raise RuntimeError('Не удалось загрузить GigaChat. Подробности: logs/builtin-ai.log')
             try:
                 with opener.open(f'http://127.0.0.1:{_port}/health', timeout=1) as response:
-                    if response.status == 200: return f'http://127.0.0.1:{_port}/v1', _key
+                    if response.status == 200: return f'http://127.0.0.1:{_port}/v1', ''
             except Exception: pass
             time.sleep(0.15)
         stop(); raise TimeoutError('Встроенный ИИ не успел загрузиться за 3 минуты.')

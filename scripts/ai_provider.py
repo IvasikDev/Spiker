@@ -110,6 +110,11 @@ def _validate_credential_transport(url: str, api_key: str) -> None:
     if parsed.scheme.lower() == "https":
         return
     host = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        if ipaddress.ip_address(host).is_loopback:
+            return
+    except ValueError:
+        pass
     if _is_local_host(host):
         if api_key.strip():
             raise ValueError("HTTP в локальной сети не шифрует API-ключ. Уберите ключ или настройте HTTPS на сервере.")
@@ -119,7 +124,9 @@ def _validate_credential_transport(url: str, api_key: str) -> None:
 
 def _is_local_host(host: str) -> bool:
     host = (host or "").lower().rstrip(".")
-    if host == "localhost" or host.endswith(".local") or (host and "." not in host and ":" not in host):
+    # Only literal loopback/private IPs may use HTTP; DNS names can be rebound or
+    # redirected by search suffixes. Users can use the server's private IP.
+    if host == "localhost":
         return True
     try:
         address = ipaddress.ip_address(host)

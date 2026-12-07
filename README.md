@@ -1,14 +1,14 @@
-# СПИКЕР 3.1.5 — диктовка, расшифровка и озвучка
+# СПИКЕР 3.1.6 — диктовка, расшифровка и озвучка
 
 ![СПИКЕР](assets/readme-banner.jpg)
 
-[Скачать для Windows](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.4-refresh) · [Скриншоты](#скриншоты) · [English](README_EN.md)
+[Скачать для Windows](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) · [Скриншоты](#скриншоты) · [English](README_EN.md)
 
 СПИКЕР распознаёт речь с микрофона и из аудио или видео, помогает редактировать расшифровки и озвучивать тексты. В локальном режиме для обработки не нужен внешний сервис.
 
 ## Установка
 
-1. Для Windows 10/11 x64 скачайте [установщик СПИКЕР 3.1.5](https://github.com/MarcoPolo54321/Spiker/releases/tag/v3.1.5) и [совместимый архив моделей распознавания](https://github.com/MarcoPolo54321/Spiker/releases/download/v3.1.4-refresh/Spiker-Models-3.1.4-Windows.zip).
+1. Для Windows 10/11 x64 скачайте [установщик СПИКЕР 3.1.6](https://github.com/IvasikDev/Spiker/releases/tag/v3.1.6) и [совместимый архив моделей распознавания](https://github.com/IvasikDev/Spiker/releases/download/v3.1.6/Spiker-Models-3.1.6.zip).
 2. Положите оба файла рядом. Запустите установщик. Он проверит архив и распакует модели; вручную распаковывать ZIP не нужно.
 3. Откройте «СПИКЕР» из меню «Пуск». При необходимости добавьте [модели голосов, участников или локального ИИ](#дополнительные-модели).
 
@@ -28,7 +28,7 @@
 
 - **Распознавание файлов:** [Whisper Medium](https://huggingface.co/Systran/faster-whisper-medium) и [Large-v3](https://huggingface.co/Systran/faster-whisper-large-v3). Сохраните `config.json`, `model.bin`, `tokenizer.json` и словарь в `models/faster-whisper/medium` или `models/faster-whisper/large-v3`.
 - **Озвучка:** [Ирина](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2) и [Руслан](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-ruslan-medium.tar.bz2). Распакуйте папки целиком в `models/tts` и перезапустите программу.
-- **Участники записи:** [архив сегментации](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2) распакуйте в `models/diarization`. В ту же папку сохраните [модель голосовых признаков WeSpeaker](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx). В очереди можно задать число участников вручную и отредактировать их имена.
+- **Участники записи:** [архив сегментации](https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2) распакуйте в `models/diarization`. В ту же папку сохраните [модель голосовых признаков WeSpeaker](https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/70503b6968275c19ba5bdcba8da82023ee73d9d8/wespeaker_en_voxceleb_resnet34.onnx). В очереди можно задать число участников вручную и отредактировать их имена.
 - **Локальный ИИ:** [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B-GGUF) или [GigaChat 10B](https://huggingface.co/ai-sage/GigaChat3.1-10B-A1.8B-GGUF). Поместите файл `.gguf` в `models/llm` и выберите модель в «ИИ-обработке». Для внешнего API действует [отдельный порядок передачи данных](docs/PRIVACY.md).
 
 ## Скриншоты

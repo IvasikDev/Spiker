@@ -2,7 +2,11 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+# These unit tests exercise routing logic with mocks, not native PortAudio.
+sys.modules.setdefault("pyaudio", SimpleNamespace(paWASAPI=13, paInt16=8))
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -89,6 +93,8 @@ class InterviewWorkflowTests(unittest.TestCase):
 
 class DefaultMicrophoneTests(unittest.TestCase):
     def test_windows_float_mix_format_preserves_pcm_amplitude_and_silence(self):
+        if sys.platform != "win32":
+            self.skipTest("Qt audio backend is Windows-specific")
         import struct
         from PySide6.QtMultimedia import QAudioFormat
         from transcription.qt_microphone import _as_pcm16

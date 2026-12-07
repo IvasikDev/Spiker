@@ -6,7 +6,7 @@
     "bytes": 6958444
   },
   {
-    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx",
+    "url": "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/70503b6968275c19ba5bdcba8da82023ee73d9d8/wespeaker_en_voxceleb_resnet34.onnx",
     "path": "models\\diarization\\wespeaker_en_voxceleb_resnet34.onnx",
     "sha256": "5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94",
     "bytes": 26534365

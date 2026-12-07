@@ -1,3 +1,4 @@
 # Dependencies required by the release regression suite (not bundled into the app).
-Pillow>=11,<13
-numpy>=1.26,<3
+Pillow==11.3.0
+numpy==2.4.6
+PySide6==6.8.3

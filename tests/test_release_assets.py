@@ -32,7 +32,8 @@ class ReleaseAssetTests(unittest.TestCase):
         test_requirements = (ROOT / "res" / "requirements-test.txt").read_text(encoding="utf-8")
         build = (ROOT / "build_windows.ps1").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-        self.assertRegex(test_requirements, r"(?im)^Pillow>=11,<13$")
+        self.assertIn("Pillow==11.3.0", test_requirements)
+        self.assertIn("numpy==2.4.6", test_requirements)
         self.assertIn("requirements-test.txt", build)
         self.assertIn("requirements-test.txt", workflow)
 
@@ -117,7 +118,7 @@ class ReleaseAssetTests(unittest.TestCase):
 
     def test_version_info_is_current(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertEqual(version, "3.1.4")
+        self.assertEqual(version, "3.1.6")
         self.assertIn(f'#define AppVersion "{version}"', (ROOT / "installer" / "Spiker.iss").read_text(encoding="utf-8"))
         build = (ROOT / "build_windows.ps1").read_text(encoding="utf-8")
         self.assertIn("if ($VersionParts.Count -eq 3) { $VersionParts += '0' }", build)
@@ -127,16 +128,17 @@ class ReleaseAssetTests(unittest.TestCase):
         inno_check = build.index("if ($Installer) {")
         create_venv = build.index("$BuildVenv = Join-Path $Root $BuildVenvName")
         self.assertLess(inno_check, create_venv)
-        self.assertIn("JRSoftware.InnoSetup", build)
-        self.assertIn("Get-Command 'winget.exe'", build)
+        self.assertNotIn("JRSoftware.InnoSetup", build)
+        self.assertNotIn("Get-Command 'winget.exe'", build)
+        self.assertIn("system-wide tools are never installed as a side effect", build)
         self.assertIn("INNO_SETUP_PATH", build)
         self.assertIn("https://jrsoftware.org/isdl.php", build)
 
 
     def test_optional_installers_use_or_create_the_application_python311_venv(self):
         expected_packages = {
-            "Install_Live_Dictation.bat": ("sherpa-onnx>=1.12,<2", "scripts\\download_t_one_model.py"),
-            "Install_Faster_Whisper.bat": ("faster-whisper>=1.1,<2",),
+            "Install_Live_Dictation.bat": ("sherpa-onnx==1.13.8", "scripts\\download_t_one_model.py"),
+            "Install_Faster_Whisper.bat": ("faster-whisper==1.2.1",),
             "Install_Speaker_Diarization.bat": (r"scripts\install_models.py --diarization",),
         }
         for filename, required in expected_packages.items():
