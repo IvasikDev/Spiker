@@ -86,8 +86,8 @@ jobs:
           $installRoot = Join-Path $env:RUNNER_TEMP 'Spiker-Install-Smoke'
           $dataRoot = Join-Path $env:RUNNER_TEMP 'Spiker-Install-Smoke-Data'
           $setup = (Resolve-Path '.\dist\Spiker-Setup-3.1.6.exe').Path
-          & $setup '/VERYSILENT' '/SUPPRESSMSGBOXES' '/NORESTART' "/DIR=$installRoot"
-          if ($LASTEXITCODE -ne 0) { throw "Silent Setup failed with exit code $LASTEXITCODE" }
+          $setupProcess = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$installRoot") -Wait -PassThru
+          if ($setupProcess.ExitCode -ne 0) { throw "Silent Setup failed with exit code $($setupProcess.ExitCode)" }
           $exe = Join-Path $installRoot 'Spiker.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw 'Installed Spiker.exe is missing.' }
           $required = @(
