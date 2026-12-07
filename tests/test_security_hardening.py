@@ -8,7 +8,7 @@ class SecurityHardeningStaticTests(unittest.TestCase):
     def test_application_logs_are_rotated_and_bounded(self):
         source = (ROOT / "scripts" / "app_logging.py").read_text(encoding="utf-8")
         self.assertIn("RotatingFileHandler", source)
-        self.assertIn("maxBytes=5 * 1024 * 1024", source)
+        self.assertIn("LOG_MAX_BYTES = 5 * 1024 * 1024", source)
         self.assertIn("backupCount=3", source)
 
     def test_builtin_ai_does_not_put_secret_on_command_line(self):

@@ -28,7 +28,7 @@ if errorlevel 1 (
 )
 
 echo Установка дополнительного локального движка faster-whisper...
-"%SPK_PYTHON%" -m pip install "faster-whisper>=1.1,<2"
+"%SPK_PYTHON%" -m pip install "faster-whisper==1.2.1"
 if errorlevel 1 (
   echo Ошибка установки. Проверьте интернет и логи pip.
   pause

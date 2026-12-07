@@ -1,6 +1,6 @@
 #pragma codepage "UTF-8"
 #ifndef AppVersion
-  #define AppVersion "3.1.5"
+  #define AppVersion "3.1.6"
 #endif
 #ifndef AppFlavor
   #define AppFlavor ""

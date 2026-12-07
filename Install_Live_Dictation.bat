@@ -30,7 +30,7 @@ if errorlevel 1 (
 )
 
 echo Установка дополнительного движка потоковой диктовки sherpa-onnx...
-"%PYTHON%" -m pip install "sherpa-onnx>=1.12,<2"
+"%PYTHON%" -m pip install "sherpa-onnx==1.13.8"
 if errorlevel 1 (
   echo Ошибка установки sherpa-onnx. Проверьте Python 3.11 x64 и подключение к интернету.
   pause
@@ -72,7 +72,7 @@ if not exist "%PYTHON%" (
 "%PYTHON%" -m pip install --disable-pip-version-check -r "%SPK_APP_ROOT%res\requirements.txt"
 if errorlevel 1 goto :venv_failed
 echo Устанавливаем дополнительный движок sherpa-onnx для потоковой диктовки...
-"%PYTHON%" -m pip install "sherpa-onnx>=1.12,<2"
+"%PYTHON%" -m pip install "sherpa-onnx==1.13.8"
 if errorlevel 1 goto :venv_failed
 echo Загрузка модели T-one для русского языка. Размер модели около 138 МБ.
 "%PYTHON%" "%SPK_APP_ROOT%scripts\download_t_one_model.py"

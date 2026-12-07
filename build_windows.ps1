@@ -255,7 +255,7 @@ if ($WithFasterWhisper) {
     $HasFasterWhisper = (& $Python -c "import importlib.util; print('yes' if importlib.util.find_spec('faster_whisper') else 'no')").Trim() -eq 'yes'
     if (-not $HasFasterWhisper) {
         Write-Host 'Installing optional faster-whisper/CTranslate2 runtime for this build...'
-        & $Python -m pip install 'faster-whisper>=1.1,<2'
+        & $Python -m pip install 'faster-whisper==1.2.1'
         if ($LASTEXITCODE -ne 0) { throw 'Optional faster-whisper installation failed.' }
     } else {
         Write-Host 'faster-whisper/CTranslate2 runtime is already installed; skipping pip resolution.'
@@ -289,7 +289,7 @@ if ($WithLiveDictation) {
     $HasSherpaOnnx = (& $Python -c "import importlib.util; print('yes' if importlib.util.find_spec('sherpa_onnx') else 'no')").Trim() -eq 'yes'
     if (-not $HasSherpaOnnx) {
         Write-Host 'Installing optional sherpa-onnx runtime...'
-        & $Python -m pip install 'sherpa-onnx>=1.12,<2'
+        & $Python -m pip install 'sherpa-onnx==1.13.8'
         if ($LASTEXITCODE -ne 0) { throw 'Optional sherpa-onnx installation failed.' }
     } else {
         Write-Host 'sherpa-onnx runtime is already installed; skipping pip resolution.'

@@ -110,6 +110,11 @@ def _validate_credential_transport(url: str, api_key: str) -> None:
     if parsed.scheme.lower() == "https":
         return
     host = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        if ipaddress.ip_address(host).is_loopback:
+            return
+    except ValueError:
+        pass
     if _is_local_host(host):
         if api_key.strip():
             raise ValueError("HTTP в локальной сети не шифрует API-ключ. Уберите ключ или настройте HTTPS на сервере.")

@@ -2,7 +2,11 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+# These unit tests exercise routing logic with mocks, not native PortAudio.
+sys.modules.setdefault("pyaudio", SimpleNamespace(paWASAPI=13, paInt16=8))
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
