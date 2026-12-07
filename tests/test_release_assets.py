@@ -32,8 +32,8 @@ class ReleaseAssetTests(unittest.TestCase):
         test_requirements = (ROOT / "res" / "requirements-test.txt").read_text(encoding="utf-8")
         build = (ROOT / "build_windows.ps1").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-        self.assertRegex(test_requirements, r"(?im)^Pillow==11\\.3\\.0$")
-        self.assertRegex(test_requirements, r"(?im)^numpy==2\\.4\\.6$")
+        self.assertIn("Pillow==11.3.0", test_requirements)
+        self.assertIn("numpy==2.4.6", test_requirements)
         self.assertIn("requirements-test.txt", build)
         self.assertIn("requirements-test.txt", workflow)
 

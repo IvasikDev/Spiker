@@ -9,7 +9,7 @@ class SecurityHardeningStaticTests(unittest.TestCase):
         source = (ROOT / "scripts" / "app_logging.py").read_text(encoding="utf-8")
         self.assertIn("RotatingFileHandler", source)
         self.assertIn("LOG_MAX_BYTES = 5 * 1024 * 1024", source)
-        self.assertIn("backupCount=3", source)
+        self.assertIn("LOG_BACKUP_COUNT = 3", source)
 
     def test_builtin_ai_does_not_put_secret_on_command_line(self):
         source = (ROOT / "scripts" / "local_ai.py").read_text(encoding="utf-8")

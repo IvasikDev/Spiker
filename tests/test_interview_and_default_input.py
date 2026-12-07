@@ -93,6 +93,8 @@ class InterviewWorkflowTests(unittest.TestCase):
 
 class DefaultMicrophoneTests(unittest.TestCase):
     def test_windows_float_mix_format_preserves_pcm_amplitude_and_silence(self):
+        if sys.platform != "win32":
+            self.skipTest("Qt audio backend is Windows-specific")
         import struct
         from PySide6.QtMultimedia import QAudioFormat
         from transcription.qt_microphone import _as_pcm16
